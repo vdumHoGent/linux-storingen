@@ -1,0 +1,139 @@
+# Basis van de oefenomgeving: een afgesloten, virtueel netwerk.
+#
+#   server (deze VM)             router                 laptop en printer
+#   oefen0: 192.168.77.1  -----  192.168.77.254  -----  eth0: adres via dhcp
+#                                10.77.5.10 (bijkantoor)
+#
+# Dit raakt je echte netwerkkaart niet. De DHCP-server is van buitenaf niet bereikbaar.
+
+SERVER=192.168.77.1
+
+basis_bestanden() {
+    echo /etc/netplan/60-oefen.yaml
+    echo /etc/systemd/system/oefen-netwerk.service
+    echo /usr/local/sbin/oefen-netwerk
+    echo /usr/local/bin/laptop
+    echo /usr/local/bin/printer
+}
+
+# Is het oefennetwerk nog vrij, of al van ons?
+basis_vrij() {
+    ! ip -4 route show | grep -v 'dev oefen0' | grep -q '192\.168\.77\.'
+}
+
+basis_installeer() {
+    schrijf /etc/netplan/60-oefen.yaml 600 root:root <<'EOF'
+# Netwerk van de storingstrainer
+network:
+  version: 2
+  ethernets:
+    oefen0:
+      optional: true
+      addresses:
+        - 192.168.77.1/24
+      routes:
+        - to: 10.77.5.0/24
+          via: 192.168.77.254
+      nameservers:
+        search: [oefen.test]
+        addresses: [192.168.77.1]
+EOF
+
+    schrijf /usr/local/sbin/oefen-netwerk 755 root:root <<'EOF'
+#!/bin/bash
+# Maakt het virtuele netwerk van de storingstrainer: oefen-netwerk start|stop
+
+weg() {
+    local naam
+    for naam in laptop printer router; do
+        ip netns pids "$naam" 2>/dev/null | xargs -r kill
+        ip netns delete "$naam" 2>/dev/null
+    done
+    ip link delete oefen0 2>/dev/null
+}
+
+maak() {
+    local naam
+    for naam in router laptop printer; do
+        ip netns add "$naam"
+        ip -n "$naam" link set lo up
+        mkdir -p "/etc/netns/$naam"
+        touch "/etc/netns/$naam/resolv.conf"
+    done
+
+    ip link add oefen0 address 52:54:00:77:00:01 type veth peer name server netns router
+    ip -n laptop link add eth0 address 52:54:00:77:00:10 type veth peer name laptop netns router
+    ip -n printer link add eth0 address 52:54:00:77:00:50 type veth peer name printer netns router
+
+    ip -n router link add br0 type bridge
+    ip -n router address add 192.168.77.254/24 dev br0
+    ip -n router address add 10.77.5.10/24 dev lo
+    for naam in server laptop printer; do
+        ip -n router link set "$naam" master br0 up
+    done
+    ip -n router link set br0 up
+    ip -n laptop link set eth0 up
+    ip -n printer link set eth0 up
+    ip link set oefen0 up
+
+    # wacht tot netplan het adres gezet heeft, anders start de DHCP-server te vroeg
+    for _ in {1..40}; do
+        ip -4 address show dev oefen0 | grep -q inet && break
+        sleep 0.25
+    done
+}
+
+case $1 in
+    start) weg; maak ;;
+    stop)  weg ;;
+esac
+exit 0
+EOF
+
+    schrijf /etc/systemd/system/oefen-netwerk.service 644 root:root <<'EOF'
+[Unit]
+Description=Virtueel netwerk van de storingstrainer
+After=systemd-networkd.service
+Before=named.service smbd.service nmbd.service isc-dhcp-server.service apache2.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/oefen-netwerk start
+ExecStop=/usr/local/sbin/oefen-netwerk stop
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+    # "sudo laptop COMMANDO" en "sudo printer COMMANDO"
+    local naam
+    for naam in laptop printer; do
+        schrijf "/usr/local/bin/$naam" 755 root:root <<'EOF'
+#!/bin/bash
+# Voert een commando uit op de virtuele laptop of printer van de storingstrainer.
+naam=$(basename "$0")
+[[ $EUID -eq 0 ]] || { echo "Gebruik sudo: sudo $naam $*"; exit 1; }
+[[ $# -gt 0 ]] || { echo "Voorbeeld: sudo $naam ip a"; exit 1; }
+exec ip netns exec "$naam" "$@"
+EOF
+    done
+    systemctl daemon-reload
+}
+
+basis_toestand() {
+    stil systemctl start systemd-networkd
+    stil netplan generate
+    stil networkctl reload
+    stil systemctl enable oefen-netwerk
+    if ! ip link show oefen0 >/dev/null 2>&1 || [[ $(ip netns list | grep -cE '^(router|laptop|printer)\b') -ne 3 ]]; then
+        stil systemctl restart oefen-netwerk
+    fi
+    ip link set oefen0 up
+    stil networkctl reconfigure oefen0
+    for _ in {1..40}; do
+        ip -4 address show dev oefen0 | grep -q "$SERVER/24" && break
+        sleep 0.25
+    done
+    stil resolvectl flush-caches
+}
