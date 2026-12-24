@@ -8,7 +8,14 @@
 
 SERVER=192.168.77.1
 
+GEBRUIKERS=(noor wannes)        # oefengebruikers, zonder wachtwoord in Linux
+GROEPEN=(verkoop)
+
 basis_bestanden() {
+    echo /etc/passwd
+    echo /etc/group
+    echo /etc/shadow
+    echo /etc/gshadow
     echo /etc/netplan/60-oefen.yaml
     echo /etc/systemd/system/oefen-netwerk.service
     echo /usr/local/sbin/oefen-netwerk
@@ -16,9 +23,31 @@ basis_bestanden() {
     echo /usr/local/bin/printer
 }
 
-# Is het oefennetwerk nog vrij, of al van ons?
+# Stopt als het oefennetwerk of een oefengebruiker al voor iets anders in gebruik is.
 basis_vrij() {
-    ! ip -4 route show | grep -v 'dev oefen0' | grep -q '192\.168\.77\.'
+    local naam
+    if ip -4 route show | grep -v 'dev oefen0' | grep -q '192\.168\.77\.'; then
+        stop "Het netwerk 192.168.77.0/24 is al in gebruik op deze VM. Er is niets gewijzigd."
+    fi
+    for naam in "${GEBRUIKERS[@]}"; do
+        if stil id "$naam" && [[ $(getent passwd "$naam" | cut -d: -f5) != storingstrainer ]]; then
+            stop "De gebruiker $naam bestaat al op deze VM. Er is niets gewijzigd."
+        fi
+    done
+}
+
+# Maakt de oefengebruikers en zet hun groepen en shell goed.
+basis_gebruikers() {
+    local naam
+    for naam in "${GROEPEN[@]}"; do
+        stil getent group "$naam" || groupadd "$naam"
+    done
+    for naam in "${GEBRUIKERS[@]}"; do
+        stil id "$naam" || useradd -m -s /bin/bash -c storingstrainer "$naam"
+        usermod -s /bin/bash -e "" "$naam"
+    done
+    usermod -G verkoop noor
+    usermod -G verkoop wannes
 }
 
 basis_installeer() {
