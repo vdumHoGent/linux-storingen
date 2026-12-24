@@ -10,7 +10,7 @@ ACTIEF=$STAAT/actief            # welke storing loopt er nu
 KLAAR=$STAAT/klaar              # bestaat als installeer gelukt is
 LOG=$STAAT/installeer.log       # uitvoer van apt
 
-ONDERWERPEN=(dns)
+ONDERWERPEN=(dns samba)
 AANTAL=4                        # fouten per onderwerp
 
 # ---------- hulpfuncties ----------
@@ -65,9 +65,12 @@ bewaar() {
 }
 
 # Zet alle bestanden uit een back-up terug: zet_terug MAP
+# De lijsten met accounts slaan we over. Anders verdwijnen accounts die je zelf maakte.
+# De oefengebruikers komen in orde via basis_gebruikers.
 zet_terug() {
     local map=$1 pad
     while read -r pad; do
+        [[ $pad =~ ^/etc/(passwd|group|shadow|gshadow)$ ]] && continue
         mkdir -p "$(dirname "$pad")"
         cp -a --remove-destination "$map/bestanden$pad" "$pad"
     done < "$map/bestond"
@@ -134,7 +137,7 @@ installeer() {
     read -r -p "Heb je een snapshot van deze VM? (ja/nee) " antwoord
     [[ ${antwoord,,} == ja ]] || stop "Maak eerst een snapshot. Er is niets gewijzigd."
 
-    basis_vrij || stop "Het netwerk 192.168.77.0/24 is al in gebruik op deze VM. Er is niets gewijzigd."
+    basis_vrij
 
     if lees_actief; then
         zet_terug "$BACKUP"
@@ -148,7 +151,7 @@ installeer() {
         pakketten+=("${lijst[@]}")
     done
     export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
-    { apt-get update && apt-get install -y -o Dpkg::Options::=--force-confold "${pakketten[@]}"; } > "$LOG" 2>&1 ||
+    { apt-get update && apt-get install -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold "${pakketten[@]}"; } > "$LOG" 2>&1 ||
         stop "Het installeren is mislukt. Heeft de VM internet? Kijk in $LOG"
 
     map=$(nieuwe_backupmap installeer)
@@ -161,6 +164,7 @@ installeer() {
 
     echo "Oefenomgeving klaarzetten..."
     basis_installeer
+    basis_gebruikers
     basis_toestand
     for onderwerp in "${ONDERWERPEN[@]}"; do
         "${onderwerp}_installeer"
@@ -236,6 +240,7 @@ start() {
 }
 
 check() {
+    REDEN=                      # soms zegt een onderwerp waarom een oplossing niet goed is
     lees_actief || geen_storing
     wacht "Even controleren..."
     if "${ONDERWERP}_werkt"; then
@@ -243,7 +248,7 @@ check() {
         echo "OPGELOST. Goed gedaan!"
     else
         wis
-        echo "NIET opgelost. Zoek verder."
+        echo "NIET opgelost. ${REDEN:-Zoek verder.}"
         return 1
     fi
 }
