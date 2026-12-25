@@ -108,7 +108,7 @@ sudo laptop ping www.oefen.test
 
 ## Goed om te weten
 
-- Herstart de VM niet terwijl er een storing van `netwerk` loopt. Met een fout in netplan start je echte netwerkkaart ook niet op. Toch gebeurd? Typ in het venster van de VM `sudo ./storing.sh herstel` en daarna `sudo netplan apply`.
+- Herstart de VM niet terwijl er een storing van `netwerk` loopt. Heeft je Ubuntu de laatste updates niet, dan start je echte netwerkkaart soms ook niet op. Toch gebeurd? Typ in het venster van de VM `sudo ./storing.sh herstel` en daarna `sudo netplan apply`.
 - Logs van bind9 vind je met `sudo journalctl -u named`. Met `-u bind9` krijg je niets.
 - De melding *AH00558* van Apache (geen ServerName) is geen fout.
 - Met `nofail` in fstab geeft `mount -a` geen fout als een schijf niet gevonden wordt. Laat fstab dan nakijken met `sudo findmnt --verify`.

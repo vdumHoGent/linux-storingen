@@ -12,7 +12,11 @@ netwerk_bestanden() {
 
 netwerk_installeer() { :; }     # het netwerk zelf komt uit basis.sh
 
-netwerk_toestand() { :; }       # idem: basis_toestand past netplan opnieuw toe
+# basis_toestand past netplan opnieuw toe. Is de server opgestart zonder adres op oefen0,
+# dan ligt enkel de DHCP-server nog plat.
+netwerk_toestand() {
+    stil systemctl is-active isc-dhcp-server || herstart isc-dhcp-server
+}
 
 netwerk_werkt() {
     local instellingen
