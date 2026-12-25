@@ -16,6 +16,7 @@ basis_bestanden() {
     echo /etc/group
     echo /etc/shadow
     echo /etc/gshadow
+    echo /etc/hosts
     echo /etc/netplan/60-oefen.yaml
     echo /etc/systemd/system/oefen-netwerk.service
     echo /usr/local/sbin/oefen-netwerk
@@ -54,6 +55,9 @@ basis_gebruikers() {
 }
 
 basis_installeer() {
+    # Kent de server zijn eigen naam niet, dan klaagt sudo telkens als dns stuk is.
+    stil getent -s files hosts "$(hostname)" || echo "127.0.1.1 $(hostname)" >> /etc/hosts
+
     schrijf /etc/netplan/60-oefen.yaml 600 root:root <<'EOF'
 # Netwerk van de storingstrainer
 network:

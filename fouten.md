@@ -37,3 +37,12 @@
 | Noor kan de map `/srv/verkoop` niet openen, Wannes wel. | `ls -ld /srv/verkoop`: enkel de groep verkoop mag erin.<br>`id noor`: de groep verkoop staat er niet bij. | Niet in de groep.<br>`sudo usermod -aG verkoop noor` |
 | Je ziet de namen van de bestanden, maar kunt er geen openen. | `ls -ld /srv/verkoop`: `drwxrwS---`. De groep heeft geen x. | Geen x op de map.<br>`sudo chmod g+x /srv/verkoop` |
 | Wannes kan het nieuwe bestand van Noor niet wijzigen, oudere bestanden wel. | `sudo ls -l /srv/verkoop`: `planning.txt` heeft groep noor.<br>`ls -ld /srv/verkoop`: `drwxrwx---`, de s ontbreekt. | Geen setgid op de map.<br>`sudo chmod g+s /srv/verkoop`<br>`sudo chgrp verkoop /srv/verkoop/planning.txt` |
+
+## 5. apache
+
+| Klacht | Hoe vind je de fout? | Oplossing |
+|---|---|---|
+| De website ligt plat: kan geen verbinding maken. | `sudo systemctl status apache2`: de dienst draait niet.<br>`sudo apachectl configtest`: *Invalid command 'DocumentRot'* | Typfout. In `/etc/apache2/sites-available/oefen.conf`: `DocumentRoot /var/www/oefen`<br>`sudo systemctl restart apache2` |
+| Je ziet *Apache2 Default Page* in plaats van de eigen site. | `ls /etc/apache2/sites-enabled`: `oefen.conf` staat er niet bij. | De site staat niet aan.<br>`sudo a2ensite oefen`<br>`sudo systemctl reload apache2` |
+| Op de site staat *Forbidden*. | `sudo tail /var/log/apache2/error.log`: *file permissions deny server access*<br>`ls -l /var/www/oefen`: `-rw-------` | Apache mag het bestand niet lezen.<br>`sudo chmod 644 /var/www/oefen/index.html` |
+| Verbinding geweigerd, maar Apache draait. | `sudo ss -tlnp`: Apache luistert op poort 8080. | Verkeerde poort. In `/etc/apache2/ports.conf`: `Listen 80`<br>`sudo systemctl restart apache2` |

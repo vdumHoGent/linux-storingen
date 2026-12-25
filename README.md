@@ -39,6 +39,7 @@ Klacht vergeten? Typ `start` opnieuw.
 | `samba` | gedeelde map op de server |
 | `dhcp` | isc-dhcp-server |
 | `rechten` | gebruikers, groepen, chmod, setgid |
+| `apache` | een website |
 
 Van elk onderwerp zijn er 4 fouten. Ze staan met oplossing in [fouten.md](fouten.md). Kijk daar pas na het oefenen.
 
@@ -81,9 +82,14 @@ sudo laptop ping www.oefen.test
 - een nieuw bestand van de ene kan de andere ook wijzigen
 - iets proberen als Noor: `sudo su - noor`, terug met `exit`
 
+**apache**: website `www.oefen.test` op poort 80
+- configuratie in `/etc/apache2/sites-available/oefen.conf`, bestanden in `/var/www/oefen`
+- testen: `curl http://www.oefen.test`. Je hoort *Welkom bij Oefen* te zien.
+
 ## Goed om te weten
 
 - Logs van bind9 vind je met `sudo journalctl -u named`. Met `-u bind9` krijg je niets.
+- De melding *AH00558* van Apache (geen ServerName) is geen fout.
 - Zegt een dienst *Start request repeated too quickly*? Wacht 10 seconden en herstart opnieuw.
 - Back-ups staan in `/var/lib/storing/backup`.
 - Helemaal terug naar het begin? Zet je snapshot terug.
