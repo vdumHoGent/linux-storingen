@@ -113,5 +113,6 @@ sudo laptop ping www.oefen.test
 - De melding *AH00558* van Apache (geen ServerName) is geen fout.
 - Met `nofail` in fstab geeft `mount -a` geen fout als een schijf niet gevonden wordt. Laat fstab dan nakijken met `sudo findmnt --verify`.
 - Zegt een dienst *Start request repeated too quickly*? Wacht 10 seconden en herstart opnieuw.
+- Staat de firewall `ufw` aan op je VM? Laat het virtuele netwerk dan toe: `sudo ufw allow in on oefen0`
 - Back-ups staan in `/var/lib/storing/backup`.
 - Helemaal terug naar het begin? Zet je snapshot terug.
