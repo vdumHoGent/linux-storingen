@@ -40,6 +40,7 @@ Klacht vergeten? Typ `start` opnieuw.
 | `dhcp` | isc-dhcp-server |
 | `rechten` | gebruikers, groepen, chmod, setgid |
 | `apache` | een website |
+| `cron` | een taak die elke minuut loopt, en het script erachter |
 
 Van elk onderwerp zijn er 4 fouten. Ze staan met oplossing in [fouten.md](fouten.md). Kijk daar pas na het oefenen.
 
@@ -85,6 +86,11 @@ sudo laptop ping www.oefen.test
 **apache**: website `www.oefen.test` op poort 80
 - configuratie in `/etc/apache2/sites-available/oefen.conf`, bestanden in `/var/www/oefen`
 - testen: `curl http://www.oefen.test`. Je hoort *Welkom bij Oefen* te zien.
+
+**cron**: elke minuut start cron het script `/home/noor/bin/backup.sh`
+- de taak staat in de crontab van Noor: bekijken met `sudo crontab -u noor -l`, wijzigen met `sudo crontab -u noor -e`
+- de back-up van `/srv/documenten` komt in `/srv/backup`, met een logboek `backup.log`
+- is het opgelost, dan komt er elke minuut een regel bij in `backup.log`
 
 ## Goed om te weten
 

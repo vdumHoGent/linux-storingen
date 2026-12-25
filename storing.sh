@@ -10,7 +10,7 @@ ACTIEF=$STAAT/actief            # welke storing loopt er nu
 KLAAR=$STAAT/klaar              # bestaat als installeer gelukt is
 LOG=$STAAT/installeer.log       # uitvoer van apt
 
-ONDERWERPEN=(dns samba dhcp rechten apache)
+ONDERWERPEN=(dns samba dhcp rechten apache cron)
 AANTAL=4                        # fouten per onderwerp
 
 # ---------- hulpfuncties ----------
@@ -230,6 +230,7 @@ start() {
     done
     [[ $keuze =~ ^[1-$AANTAL]$ ]] || { wis; stop "Kies een nummer van 1 tot $AANTAL."; }
 
+    ONDERWERP=$onderwerp
     FOUT=${onderwerp}_$keuze
     HINTS=0
     BACKUP=$(nieuwe_backupmap "$onderwerp")

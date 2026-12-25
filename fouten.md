@@ -46,3 +46,12 @@
 | Je ziet *Apache2 Default Page* in plaats van de eigen site. | `ls /etc/apache2/sites-enabled`: `oefen.conf` staat er niet bij. | De site staat niet aan.<br>`sudo a2ensite oefen`<br>`sudo systemctl reload apache2` |
 | Op de site staat *Forbidden*. | `sudo tail /var/log/apache2/error.log`: *file permissions deny server access*<br>`ls -l /var/www/oefen`: `-rw-------` | Apache mag het bestand niet lezen.<br>`sudo chmod 644 /var/www/oefen/index.html` |
 | Verbinding geweigerd, maar Apache draait. | `sudo ss -tlnp`: Apache luistert op poort 8080. | Verkeerde poort. In `/etc/apache2/ports.conf`: `Listen 80`<br>`sudo systemctl restart apache2` |
+
+## 6. cron en scripts
+
+| Klacht | Hoe vind je de fout? | Oplossing |
+|---|---|---|
+| Er hoort elke minuut een back-up te komen, maar er zijn er veel te weinig. | `cat /srv/backup/backup.log`: één per uur.<br>`sudo crontab -u noor -l`: `0 * * * *` | Verkeerd tijdstip.<br>`sudo crontab -u noor -e`: maak er `* * * * *` van. |
+| Geen nieuwe back-up. Typt Noor zelf `backup.sh`, dan werkt het wel. | `sudo journalctl -u cron -n 20`: cron start de taak.<br>`sudo crontab -u noor -l`: `backup.sh` zonder pad. | Geen volledig pad.<br>`sudo crontab -u noor -e`: schrijf `/home/noor/bin/backup.sh`. |
+| Geen nieuwe back-up sinds er een nieuwe versie van het script is. | `sudo su - noor` en dan `/home/noor/bin/backup.sh`: *Permission denied*<br>`ls -l /home/noor/bin/backup.sh`: `-rw-r--r--` | Script niet uitvoerbaar.<br>`sudo chmod 755 /home/noor/bin/backup.sh` |
+| Geen nieuwe back-up sinds Noor het script aanpaste. | `sudo -u noor /home/noor/bin/backup.sh`: *line 5: DOEL: command not found* | Spaties rond het = teken. In `/home/noor/bin/backup.sh`: `DOEL=/srv/backup` |
