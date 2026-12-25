@@ -41,6 +41,7 @@ Klacht vergeten? Typ `start` opnieuw.
 | `rechten` | gebruikers, groepen, chmod, setgid |
 | `apache` | een website |
 | `cron` | een taak die elke minuut loopt, en het script erachter |
+| `schijf` | mount en fstab |
 
 Van elk onderwerp zijn er 4 fouten. Ze staan met oplossing in [fouten.md](fouten.md). Kijk daar pas na het oefenen.
 
@@ -92,10 +93,16 @@ sudo laptop ping www.oefen.test
 - de back-up van `/srv/documenten` komt in `/srv/backup`, met een logboek `backup.log`
 - is het opgelost, dan komt er elke minuut een regel bij in `backup.log`
 
+**schijf**: een virtuele schijf van 64 MB met de naam `oefen`, aangekoppeld op `/srv/data`
+- bestandssysteem ext4, Noor kan er lezen en schrijven
+- de schijf staat met haar UUID (een uniek nummer) in `/etc/fstab`, zodat ze na een herstart vanzelf terugkomt
+- testen: `findmnt /srv/data` en `lsblk -f`
+
 ## Goed om te weten
 
 - Logs van bind9 vind je met `sudo journalctl -u named`. Met `-u bind9` krijg je niets.
 - De melding *AH00558* van Apache (geen ServerName) is geen fout.
+- Met `nofail` in fstab geeft `mount -a` geen fout als een schijf niet gevonden wordt. Laat fstab dan nakijken met `sudo findmnt --verify`.
 - Zegt een dienst *Start request repeated too quickly*? Wacht 10 seconden en herstart opnieuw.
 - Back-ups staan in `/var/lib/storing/backup`.
 - Helemaal terug naar het begin? Zet je snapshot terug.

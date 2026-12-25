@@ -194,16 +194,41 @@ toestellen_aan() {
     wait
 }
 
+# Zet het netplan-bestand om naar instellingen voor systemd-networkd en toont ze. Lukt enkel zonder fouten.
+netplan_uitkomst() {
+    local map rc
+    map=$(mktemp -d)
+    install -D -m 600 /etc/netplan/60-oefen.yaml "$map/etc/netplan/60-oefen.yaml"
+    stil netplan generate --root-dir "$map"
+    cat "$map/run/systemd/network/10-netplan-oefen0.network" 2>/dev/null
+    rc=$?
+    rm -rf "$map"
+    return $rc
+}
+
+# Past het netplan-bestand toe op oefen0, zonder "netplan apply".
+# Zo wordt je echte netwerkkaart niet opnieuw ingesteld.
+netplan_oefen0() {
+    local instellingen=/run/systemd/network/10-netplan-oefen0.network uitkomst
+    if uitkomst=$(netplan_uitkomst); then
+        mkdir -p "$(dirname $instellingen)"
+        echo "$uitkomst" | schrijf $instellingen 640 root:systemd-network
+    else
+        rm -f $instellingen
+    fi
+    stil resolvectl revert oefen0
+    stil networkctl reload
+    stil networkctl reconfigure oefen0
+}
+
 basis_toestand() {
     stil systemctl start systemd-networkd
-    stil netplan generate
-    stil networkctl reload
     stil systemctl enable oefen-netwerk
     if ! ip link show oefen0 >/dev/null 2>&1 || [[ $(ip netns list | grep -cE '^(router|laptop|printer)\b') -ne 3 ]]; then
         stil systemctl restart oefen-netwerk
     fi
     ip link set oefen0 up
-    stil networkctl reconfigure oefen0
+    netplan_oefen0
     for _ in {1..40}; do
         ip -4 address show dev oefen0 | grep -q "$SERVER/24" && break
         sleep 0.25

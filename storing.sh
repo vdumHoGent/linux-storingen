@@ -10,7 +10,7 @@ ACTIEF=$STAAT/actief            # welke storing loopt er nu
 KLAAR=$STAAT/klaar              # bestaat als installeer gelukt is
 LOG=$STAAT/installeer.log       # uitvoer van apt
 
-ONDERWERPEN=(dns samba dhcp rechten apache cron)
+ONDERWERPEN=(dns samba dhcp rechten apache cron schijf)
 AANTAL=4                        # fouten per onderwerp
 
 # ---------- hulpfuncties ----------

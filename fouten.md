@@ -55,3 +55,12 @@
 | Geen nieuwe back-up. Typt Noor zelf `backup.sh`, dan werkt het wel. | `sudo journalctl -u cron -n 20`: cron start de taak.<br>`sudo crontab -u noor -l`: `backup.sh` zonder pad. | Geen volledig pad.<br>`sudo crontab -u noor -e`: schrijf `/home/noor/bin/backup.sh`. |
 | Geen nieuwe back-up sinds er een nieuwe versie van het script is. | `sudo su - noor` en dan `/home/noor/bin/backup.sh`: *Permission denied*<br>`ls -l /home/noor/bin/backup.sh`: `-rw-r--r--` | Script niet uitvoerbaar.<br>`sudo chmod 755 /home/noor/bin/backup.sh` |
 | Geen nieuwe back-up sinds Noor het script aanpaste. | `sudo -u noor /home/noor/bin/backup.sh`: *line 5: DOEL: command not found* | Spaties rond het = teken. In `/home/noor/bin/backup.sh`: `DOEL=/srv/backup` |
+
+## 7. schijf (mount en fstab)
+
+| Klacht | Hoe vind je de fout? | Oplossing |
+|---|---|---|
+| De schijf is vervangen en `/srv/data` is leeg. | `findmnt /srv/data`: niets, dus niet aangekoppeld.<br>`sudo findmnt --verify`: *unreachable on boot required source*<br>`sudo blkid`: de schijf heeft een andere UUID. | Verkeerde UUID. Zet in `/etc/fstab` de UUID van de schijf `oefen`.<br>`sudo systemctl daemon-reload`<br>`sudo mount -a` |
+| Lezen gaat, opslaan niet: *Read-only file system*. | `findmnt /srv/data`: optie `ro` | In `/etc/fstab`: `defaults` in plaats van `ro`.<br>`sudo systemctl daemon-reload`<br>`sudo mount -o remount,rw /srv/data` |
+| Na elke herstart is `/srv/data` leeg. | `cat /etc/fstab`: geen regel voor `/srv/data`. | Voeg een regel toe aan `/etc/fstab`:<br>`UUID=... /srv/data ext4 defaults,nofail 0 2`<br>De UUID vind je met `sudo blkid`.<br>`sudo systemctl daemon-reload`<br>`sudo mount -a` |
+| `/srv/data` is leeg sinds iemand fstab aanpaste. | `sudo mount -a`: *wrong fs type*<br>`lsblk -f`: de schijf gebruikt ext4, in fstab staat xfs. | Verkeerd bestandssysteem. In `/etc/fstab`: `ext4` in plaats van `xfs`.<br>`sudo systemctl daemon-reload`<br>`sudo mount -a` |
