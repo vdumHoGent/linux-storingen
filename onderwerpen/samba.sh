@@ -162,7 +162,7 @@ samba_3_maak() {
 samba_3_hints=(
     "Test zelf: smbclient //localhost/verkoop -U noor (wachtwoord: oefen). LOGON_FAILURE gaat over de gebruiker of het wachtwoord."
     "Samba heeft een eigen lijst met gebruikers. Bekijk ze: sudo pdbedit -L"
-    "Noor ontbreekt in die lijst. Voeg haar toe met smbpasswd."
+    "Noor ontbreekt in die lijst. Voeg Noor toe met smbpasswd."
 )
 
 samba_3_oplossing() {
