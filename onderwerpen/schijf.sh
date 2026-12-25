@@ -44,7 +44,7 @@ EOF
 }
 
 # De naam van de schijf, zoals /dev/loop5
-schijf_naam() { losetup -n -O NAME -j $SCHIJF | head -1 | tr -d ' '; }
+schijf_naam() { losetup -n -O NAME -j "$SCHIJF" | head -1 | tr -d ' '; }
 
 # Ontkoppelt de schijf, waar ze ook aangekoppeld is.
 schijf_los() {
@@ -58,11 +58,11 @@ schijf_los() {
 
 schijf_toestand() {
     schijf_los
-    if [[ ! -e $SCHIJF || $(blkid -p -s UUID -o value $SCHIJF) != "$SCHIJF_UUID" ]]; then
+    if [[ ! -e $SCHIJF || $(blkid -p -s UUID -o value "$SCHIJF") != "$SCHIJF_UUID" ]]; then
         [[ -z $(schijf_naam) ]] || losetup -d "$(schijf_naam)"
-        rm -f $SCHIJF
-        truncate -s 64M $SCHIJF
-        stil mkfs.ext4 -F -L oefen -U $SCHIJF_UUID $SCHIJF
+        rm -f "$SCHIJF"
+        truncate -s 64M "$SCHIJF"
+        stil mkfs.ext4 -F -L oefen -U $SCHIJF_UUID "$SCHIJF"
     fi
     systemctl daemon-reload
     stil systemctl enable oefen-schijf

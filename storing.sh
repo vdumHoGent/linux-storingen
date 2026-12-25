@@ -10,7 +10,7 @@ ACTIEF=$STAAT/actief            # welke storing loopt er nu
 KLAAR=$STAAT/klaar              # bestaat als installeer gelukt is
 LOG=$STAAT/installeer.log       # uitvoer van apt
 
-ONDERWERPEN=(dns samba dhcp rechten apache cron schijf)
+ONDERWERPEN=(dns samba dhcp rechten apache cron schijf netwerk)
 AANTAL=4                        # fouten per onderwerp
 
 # ---------- hulpfuncties ----------
@@ -58,16 +58,16 @@ draait() {
 # ---------- back-up ----------
 
 # Kopieert bestanden met rechten en eigenaar: bewaar MAP PAD...
+# Lukt dat niet, dan stopt het script nog voor er iets gewijzigd is.
 bewaar() {
-    local map=$1 pad
+    local map=$1 pad mislukt="De back-up is mislukt. Er is niets gewijzigd. Is de schijf vol? Kijk met: df -h"
     shift
-    mkdir -p "$map/bestanden"
-    touch "$map/bestond" "$map/nieuw"
+    mkdir -p "$map/bestanden" && touch "$map/bestond" "$map/nieuw" || stop "$mislukt"
     for pad in "$@"; do
         if [[ -e $pad || -L $pad ]]; then
-            cp -a --parents "$pad" "$map/bestanden" && echo "$pad" >> "$map/bestond"
+            { cp -a --parents "$pad" "$map/bestanden" && echo "$pad" >> "$map/bestond"; } || stop "$mislukt"
         else
-            echo "$pad" >> "$map/nieuw"
+            echo "$pad" >> "$map/nieuw" || stop "$mislukt"
         fi
     done
 }
@@ -76,11 +76,14 @@ bewaar() {
 # De lijsten met accounts slaan we over. Anders verdwijnen accounts die je zelf maakte.
 # De oefengebruikers komen in orde via basis_gebruikers.
 zet_terug() {
-    local map=$1 pad
+    local map=$1 pad kopie
     while read -r pad; do
         [[ $pad =~ ^/etc/(passwd|group|shadow|gshadow)$ ]] && continue
         mkdir -p "$(dirname "$pad")"
-        cp -a --remove-destination "$map/bestanden$pad" "$pad"
+        # eerst ernaast, dan in één keer op zijn plaats: zo is een bestand als fstab nooit even weg
+        kopie=$(dirname "$pad")/.storing-kopie
+        rm -f "$kopie"
+        cp -a "$map/bestanden$pad" "$kopie" && mv -fT "$kopie" "$pad"
     done < "$map/bestond"
     while read -r pad; do
         rm -f "$pad"
@@ -150,6 +153,7 @@ installeer() {
     if lees_actief; then
         zet_terug "$BACKUP"
         rm -f "$ACTIEF"
+        FOUT=
     fi
 
     install -d -m 700 "$STAAT"
@@ -159,8 +163,11 @@ installeer() {
         pakketten+=("${lijst[@]}")
     done
     export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
-    { apt-get update && apt-get install -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold "${pakketten[@]}"; } > "$LOG" 2>&1 ||
-        stop "Het installeren is mislukt. Heeft de VM internet? Kijk in $LOG"
+    {
+        # net na het opstarten is Ubuntu soms zelf nog met apt bezig
+        for _ in {1..6}; do apt-get update && break; sleep 10; done
+        apt-get install -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--force-confold "${pakketten[@]}"
+    } > "$LOG" 2>&1 || stop "Het installeren is mislukt. Heeft de VM internet? Kijk in $LOG"
 
     map=$(nieuwe_backupmap installeer)
     # shellcheck disable=SC2046

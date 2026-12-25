@@ -64,3 +64,12 @@
 | Lezen gaat, opslaan niet: *Read-only file system*. | `findmnt /srv/data`: optie `ro` | In `/etc/fstab`: `defaults` in plaats van `ro`.<br>`sudo systemctl daemon-reload`<br>`sudo mount -o remount,rw /srv/data` |
 | Na elke herstart is `/srv/data` leeg. | `cat /etc/fstab`: geen regel voor `/srv/data`. | Voeg een regel toe aan `/etc/fstab`:<br>`UUID=... /srv/data ext4 defaults,nofail 0 2`<br>De UUID vind je met `sudo blkid`.<br>`sudo systemctl daemon-reload`<br>`sudo mount -a` |
 | `/srv/data` is leeg sinds iemand fstab aanpaste. | `sudo mount -a`: *wrong fs type*<br>`lsblk -f`: de schijf gebruikt ext4, in fstab staat xfs. | Verkeerd bestandssysteem. In `/etc/fstab`: `ext4` in plaats van `xfs`.<br>`sudo systemctl daemon-reload`<br>`sudo mount -a` |
+
+## 8. netwerk (netplan)
+
+| Klacht | Hoe vind je de fout? | Oplossing |
+|---|---|---|
+| Niemand kan de server nog bereiken op 192.168.77.1. | `ip a`: oefen0 heeft geen adres.<br>`sudo netplan apply`: *Invalid YAML: inconsistent indentation* | Verkeerd ingesprongen. In `/etc/netplan/60-oefen.yaml`: zet `addresses:` even ver als `optional:` (6 spaties).<br>`sudo netplan apply` |
+| De server krijgt van geen enkel toestel antwoord op ping. | `ip a show oefen0`: 192.168.77.1/30 | Verkeerd netwerkmasker. In `/etc/netplan/60-oefen.yaml`: `192.168.77.1/24`<br>`sudo netplan apply` |
+| Het bijkantoor (10.77.5.10) antwoordt niet, het eigen netwerk wel. | `ip route`: 10.77.5.0/24 via 192.168.77.253. Dat adres bestaat niet. | Verkeerde router. In `/etc/netplan/60-oefen.yaml`: `via: 192.168.77.254`<br>`sudo netplan apply` |
+| Op de server werken namen niet, IP-adressen wel. | `resolvectl status oefen0`: DNS-server 192.168.77.10<br>`dig www.oefen.test @192.168.77.1`: die server antwoordt wel. | Verkeerde DNS-server. In `/etc/netplan/60-oefen.yaml`, bij `nameservers`: `addresses: [192.168.77.1]`<br>`sudo netplan apply` |

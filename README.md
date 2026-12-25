@@ -42,6 +42,7 @@ Klacht vergeten? Typ `start` opnieuw.
 | `apache` | een website |
 | `cron` | een taak die elke minuut loopt, en het script erachter |
 | `schijf` | mount en fstab |
+| `netwerk` | netplan |
 
 Van elk onderwerp zijn er 4 fouten. Ze staan met oplossing in [fouten.md](fouten.md). Kijk daar pas na het oefenen.
 
@@ -98,8 +99,15 @@ sudo laptop ping www.oefen.test
 - de schijf staat met haar UUID (een uniek nummer) in `/etc/fstab`, zodat ze na een herstart vanzelf terugkomt
 - testen: `findmnt /srv/data` en `lsblk -f`
 
+**netwerk**: bestand `/etc/netplan/60-oefen.yaml`, enkel voor kaart `oefen0`
+- adres 192.168.77.1/24 en DNS-server 192.168.77.1
+- een route naar het bijkantoor, netwerk 10.77.5.0/24, via de router 192.168.77.254
+- een wijziging toepassen: `sudo netplan apply`
+- testen op de server: `ping 192.168.77.254`, `ping 10.77.5.10` en `ping www.oefen.test`
+
 ## Goed om te weten
 
+- Herstart de VM niet terwijl er een storing van `netwerk` loopt. Met een fout in netplan start je echte netwerkkaart ook niet op. Toch gebeurd? Typ in het venster van de VM: `sudo ./storing.sh herstel`
 - Logs van bind9 vind je met `sudo journalctl -u named`. Met `-u bind9` krijg je niets.
 - De melding *AH00558* van Apache (geen ServerName) is geen fout.
 - Met `nofail` in fstab geeft `mount -a` geen fout als een schijf niet gevonden wordt. Laat fstab dan nakijken met `sudo findmnt --verify`.
