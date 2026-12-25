@@ -38,6 +38,7 @@ Klacht vergeten? Typ `start` opnieuw.
 | `dns` | bind9 |
 | `samba` | gedeelde map op de server |
 | `dhcp` | isc-dhcp-server |
+| `rechten` | gebruikers, groepen, chmod, setgid |
 
 Van elk onderwerp zijn er 4 fouten. Ze staan met oplossing in [fouten.md](fouten.md). Kijk daar pas na het oefenen.
 
@@ -74,8 +75,15 @@ sudo laptop ping www.oefen.test
 - de laptop krijgt een adres uit het bereik, met router 192.168.77.254, DNS 192.168.77.1 en domein `oefen.test`
 - de printer (MAC 52:54:00:77:00:50) krijgt altijd 192.168.77.50
 
+**rechten**: map `/srv/verkoop`
+- eigenaar `root`, groep `verkoop`, rechten 2770 (`drwxrws---`)
+- `noor` en `wannes` zitten in de groep `verkoop` en kunnen inloggen
+- een nieuw bestand van de ene kan de andere ook wijzigen
+- iets proberen als Noor: `sudo su - noor`, terug met `exit`
+
 ## Goed om te weten
 
 - Logs van bind9 vind je met `sudo journalctl -u named`. Met `-u bind9` krijg je niets.
+- Zegt een dienst *Start request repeated too quickly*? Wacht 10 seconden en herstart opnieuw.
 - Back-ups staan in `/var/lib/storing/backup`.
 - Helemaal terug naar het begin? Zet je snapshot terug.

@@ -50,6 +50,7 @@ basis_gebruikers() {
     done
     stil usermod -G verkoop noor
     stil usermod -G verkoop wannes
+    stil gpasswd -M noor,wannes verkoop    # altijd dezelfde volgorde
 }
 
 basis_installeer() {

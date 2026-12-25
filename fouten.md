@@ -28,3 +28,12 @@
 | Niemand op kantoor krijgt nog een IP-adres. | `sudo dhcpd -t` geeft geen fout.<br>`sudo journalctl -u isc-dhcp-server`: *No subnet declaration for oefen1*<br>`ip a`: de kaart oefen1 bestaat niet. | Verkeerde netwerkkaart. In `/etc/default/isc-dhcp-server`: `INTERFACESv4="oefen0"`<br>`sudo systemctl restart isc-dhcp-server` |
 | De laptop heeft een IP-adres, maar namen werken niet. Ping naar een IP-adres wel. | `sudo laptop cat /etc/resolv.conf`: DNS-server 192.168.77.10. Die bestaat niet. | Verkeerde DNS-server. In `/etc/dhcp/dhcpd.conf`: `option domain-name-servers 192.168.77.1;`<br>`sudo systemctl restart isc-dhcp-server` |
 | De printer heeft plots een ander adres dan 192.168.77.50. | `sudo printer ip a`: verkeerd adres.<br>`cat /etc/dhcp/dhcpd.conf`: het MAC-adres is niet dat van de sticker. | Verkeerd MAC-adres. In `/etc/dhcp/dhcpd.conf`: `hardware ethernet 52:54:00:77:00:50;`<br>`sudo systemctl restart isc-dhcp-server` |
+
+## 4. rechten (gebruikers, groepen, chmod, setgid)
+
+| Klacht | Hoe vind je de fout? | Oplossing |
+|---|---|---|
+| Wannes kan niet inloggen: *This account is currently not available*. | `getent passwd wannes`: de regel eindigt op `/usr/sbin/nologin`. | Verkeerde shell.<br>`sudo usermod -s /bin/bash wannes` |
+| Noor kan de map `/srv/verkoop` niet openen, Wannes wel. | `ls -ld /srv/verkoop`: enkel de groep verkoop mag erin.<br>`id noor`: de groep verkoop staat er niet bij. | Niet in de groep.<br>`sudo usermod -aG verkoop noor` |
+| Je ziet de namen van de bestanden, maar kunt er geen openen. | `ls -ld /srv/verkoop`: `drwxrwS---`. De groep heeft geen x. | Geen x op de map.<br>`sudo chmod g+x /srv/verkoop` |
+| Wannes kan het nieuwe bestand van Noor niet wijzigen, oudere bestanden wel. | `sudo ls -l /srv/verkoop`: `planning.txt` heeft groep noor.<br>`ls -ld /srv/verkoop`: `drwxrwx---`, de s ontbreekt. | Geen setgid op de map.<br>`sudo chmod g+s /srv/verkoop`<br>`sudo chgrp verkoop /srv/verkoop/planning.txt` |

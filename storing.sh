@@ -10,7 +10,7 @@ ACTIEF=$STAAT/actief            # welke storing loopt er nu
 KLAAR=$STAAT/klaar              # bestaat als installeer gelukt is
 LOG=$STAAT/installeer.log       # uitvoer van apt
 
-ONDERWERPEN=(dns samba dhcp)
+ONDERWERPEN=(dns samba dhcp rechten)
 AANTAL=4                        # fouten per onderwerp
 
 # ---------- hulpfuncties ----------
@@ -208,7 +208,7 @@ start() {
             echo
             stop "Los ze eerst op, of typ: sudo ./storing.sh herstel"
         fi
-        rm -f "$ACTIEF"
+        terugzetten             # opgelost: begin weer met een schone omgeving
         wis
     fi
 
@@ -284,6 +284,7 @@ terugzetten() {
     basis_toestand
     "${ONDERWERP}_toestand"
     rm -f "$ACTIEF"
+    FOUT=
 }
 
 herstel() {
