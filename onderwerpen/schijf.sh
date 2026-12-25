@@ -47,13 +47,15 @@ EOF
 schijf_naam() { losetup -n -O NAME -j "$SCHIJF" | head -1 | tr -d ' '; }
 
 # Ontkoppelt de schijf, waar ze ook aangekoppeld is.
+# Lukt niet zolang er een terminal in de map staat of een bestand open is.
 schijf_los() {
     local naam doel
     naam=$(schijf_naam)
     [[ -n $naam ]] || return 0
     while read -r doel; do
-        stil umount "$doel" || stil umount -l "$doel"
+        stil umount "$doel"
     done < <(findmnt -rn -o TARGET -S "$naam" | tac)
+    ! stil findmnt -S "$naam"
 }
 
 schijf_toestand() {
@@ -65,10 +67,9 @@ schijf_toestand() {
         stil mkfs.ext4 -F -L oefen -U $SCHIJF_UUID "$SCHIJF"
     fi
     systemctl daemon-reload
-    stil systemctl enable oefen-schijf
-    stil systemctl restart oefen-schijf
+    herstart oefen-schijf
     stil udevadm settle -t 10
-    stil mount $DATA
+    stil mount $DATA || stil mount -o remount,rw $DATA     # het tweede als ze niet los kon
     chown noor:noor $DATA
     [[ -s $DATA/archief.txt ]] || schrijf $DATA/archief.txt 644 noor:noor <<'EOF'
 Archief van Noor: facturen van vorig jaar.
@@ -96,7 +97,11 @@ schijf_werkt() {
 
 # Past onze regel in fstab aan en doet alsof de server net herstart is: schijf_fstab 's/oud/nieuw/'
 schijf_fstab() {
-    schijf_los
+    if ! schijf_los; then
+        terugzetten
+        wis
+        stop "De schijf is nog in gebruik. Staat er een terminal in $DATA? Typ daar eerst: cd"
+    fi
     sed -i -E "\\|^UUID=\\S+ $DATA |$1" /etc/fstab
     systemctl daemon-reload
     stil mount $DATA

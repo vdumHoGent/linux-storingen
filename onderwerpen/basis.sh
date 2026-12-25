@@ -225,7 +225,7 @@ basis_toestand() {
     stil systemctl start systemd-networkd
     stil systemctl enable oefen-netwerk
     if ! ip link show oefen0 >/dev/null 2>&1 || [[ $(ip netns list | grep -cE '^(router|laptop|printer)\b') -ne 3 ]]; then
-        stil systemctl restart oefen-netwerk
+        herstart oefen-netwerk
     fi
     ip link set oefen0 up
     netplan_oefen0
