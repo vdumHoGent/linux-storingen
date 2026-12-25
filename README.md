@@ -37,6 +37,7 @@ Klacht vergeten? Typ `start` opnieuw.
 |---|---|
 | `dns` | bind9 |
 | `samba` | gedeelde map op de server |
+| `dhcp` | isc-dhcp-server |
 
 Van elk onderwerp zijn er 4 fouten. Ze staan met oplossing in [fouten.md](fouten.md). Kijk daar pas na het oefenen.
 
@@ -49,6 +50,16 @@ Alles draait op een virtueel netwerk in de VM. Je echte netwerkkaart blijft onge
 | server (deze VM, kaart `oefen0`) | 192.168.77.1/24 |
 | router | 192.168.77.254 |
 | bijkantoor (achter de router) | 10.77.5.10 |
+| laptop | via DHCP, van 192.168.77.100 tot .150 |
+| printer | via DHCP, altijd 192.168.77.50 |
+
+De laptop en de printer zijn virtueel. Zet `sudo laptop` of `sudo printer` voor een commando om het daar uit te voeren:
+
+```
+sudo laptop ip a                 # welk adres heeft de laptop?
+sudo laptop dhclient -v eth0     # een nieuw adres vragen
+sudo laptop ping www.oefen.test
+```
 
 **dns**: domein `oefen.test`
 - `ns1`, `www` en `bestanden` wijzen naar de server
@@ -58,6 +69,10 @@ Alles draait op een virtueel netwerk in de VM. Je echte netwerkkaart blijft onge
 - eigenaar `root`, groep `verkoop`, rechten 2770: de groep mag alles, anderen niets
 - Samba-gebruikers: `noor` en `wannes`, wachtwoord `oefen` (enkel voor deze map)
 - testen: `smbclient //localhost/verkoop -U noor`
+
+**dhcp**: luistert op kaart `oefen0`
+- de laptop krijgt een adres uit het bereik, met router 192.168.77.254, DNS 192.168.77.1 en domein `oefen.test`
+- de printer (MAC 52:54:00:77:00:50) krijgt altijd 192.168.77.50
 
 ## Goed om te weten
 

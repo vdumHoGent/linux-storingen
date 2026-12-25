@@ -19,3 +19,12 @@
 | Het wachtwoord wordt aanvaard, maar de map gaat niet open. | `smbclient //localhost/verkoop -U noor`: *NT_STATUS_BAD_NETWORK_NAME*<br>`testparm` toont het pad, `ls -l /srv/samba` toont dat die map niet bestaat. | Verkeerd pad. In `/etc/samba/smb.conf`: `path = /srv/samba/verkoop`<br>`sudo systemctl restart smbd` |
 | Noor kan niet inloggen, Wannes wel. | `smbclient //localhost/verkoop -U noor`: *NT_STATUS_LOGON_FAILURE*<br>`sudo pdbedit -L`: Noor staat niet in de lijst. | Noor ontbreekt in Samba.<br>`sudo smbpasswd -a noor` |
 | Noor kan niets meer opslaan, lezen lukt wel. | `testparm`: alles in orde. Dan de Linux-rechten bekijken.<br>`ls -ld /srv/samba/verkoop`: groep `root`, en de groep mag niet schrijven. | Verkeerde Linux-rechten.<br>`sudo chgrp verkoop /srv/samba/verkoop`<br>`sudo chmod 2770 /srv/samba/verkoop` |
+
+## 3. dhcp (isc-dhcp-server)
+
+| Klacht | Hoe vind je de fout? | Oplossing |
+|---|---|---|
+| De laptop krijgt geen IP-adres, bij de collega's ook niet. | `sudo systemctl status isc-dhcp-server`: de dienst draait niet.<br>`sudo dhcpd -t`: *semicolon expected* | Puntkomma ontbreekt. In `/etc/dhcp/dhcpd.conf`: `option routers 192.168.77.254;`<br>`sudo systemctl restart isc-dhcp-server` |
+| Niemand op kantoor krijgt nog een IP-adres. | `sudo dhcpd -t` geeft geen fout.<br>`sudo journalctl -u isc-dhcp-server`: *No subnet declaration for oefen1*<br>`ip a`: de kaart oefen1 bestaat niet. | Verkeerde netwerkkaart. In `/etc/default/isc-dhcp-server`: `INTERFACESv4="oefen0"`<br>`sudo systemctl restart isc-dhcp-server` |
+| De laptop heeft een IP-adres, maar namen werken niet. Ping naar een IP-adres wel. | `sudo laptop cat /etc/resolv.conf`: DNS-server 192.168.77.10. Die bestaat niet. | Verkeerde DNS-server. In `/etc/dhcp/dhcpd.conf`: `option domain-name-servers 192.168.77.1;`<br>`sudo systemctl restart isc-dhcp-server` |
+| De printer heeft plots een ander adres dan 192.168.77.50. | `sudo printer ip a`: verkeerd adres.<br>`cat /etc/dhcp/dhcpd.conf`: het MAC-adres is niet dat van de sticker. | Verkeerd MAC-adres. In `/etc/dhcp/dhcpd.conf`: `hardware ethernet 52:54:00:77:00:50;`<br>`sudo systemctl restart isc-dhcp-server` |

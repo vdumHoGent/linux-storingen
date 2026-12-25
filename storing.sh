@@ -10,7 +10,7 @@ ACTIEF=$STAAT/actief            # welke storing loopt er nu
 KLAAR=$STAAT/klaar              # bestaat als installeer gelukt is
 LOG=$STAAT/installeer.log       # uitvoer van apt
 
-ONDERWERPEN=(dns samba)
+ONDERWERPEN=(dns samba dhcp)
 AANTAL=4                        # fouten per onderwerp
 
 # ---------- hulpfuncties ----------
@@ -222,6 +222,7 @@ start() {
         fi
     fi
 
+    toestellen_aan
     vorige=$(cat "$STAAT/vorige_$onderwerp" 2>/dev/null)
     keuze=$nummer
     while [[ -z $keuze || ( -z $nummer && $keuze == "$vorige" ) ]]; do

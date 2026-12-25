@@ -21,6 +21,8 @@ basis_bestanden() {
     echo /usr/local/sbin/oefen-netwerk
     echo /usr/local/bin/laptop
     echo /usr/local/bin/printer
+    echo /etc/netns/laptop/dhcp/dhclient.conf
+    echo /etc/netns/printer/dhcp/dhclient.conf
 }
 
 # Stopt als het oefennetwerk of een oefengebruiker al voor iets anders in gebruik is.
@@ -136,18 +138,55 @@ WantedBy=multi-user.target
 EOF
 
     # "sudo laptop COMMANDO" en "sudo printer COMMANDO"
+    # Elk toestel heeft een eigen /etc/dhcp en /etc/resolv.conf (zie: man ip-netns).
+    # Zo verandert de dhcp-client van de laptop niets aan de server.
     local naam
     for naam in laptop printer; do
+        mkdir -p "/etc/netns/$naam/dhcp/dhclient-enter-hooks.d" "/etc/netns/$naam/dhcp/dhclient-exit-hooks.d"
+        schrijf "/etc/netns/$naam/dhcp/dhclient.conf" 644 root:root <<EOF
+send host-name "$naam";
+request subnet-mask, broadcast-address, routers, domain-name, domain-name-servers;
+timeout 10;
+EOF
         schrijf "/usr/local/bin/$naam" 755 root:root <<'EOF'
 #!/bin/bash
 # Voert een commando uit op de virtuele laptop of printer van de storingstrainer.
 naam=$(basename "$0")
 [[ $EUID -eq 0 ]] || { echo "Gebruik sudo: sudo $naam $*"; exit 1; }
 [[ $# -gt 0 ]] || { echo "Voorbeeld: sudo $naam ip a"; exit 1; }
+if [[ $1 == dhclient ]]; then
+    # begin telkens opnieuw, zoals een toestel dat net opstart
+    pkill -F "/run/dhclient-$naam.pid" 2>/dev/null
+    rm -f "/run/dhclient-$naam.pid" "/var/lib/dhcp/dhclient-$naam.leases"
+    ip -n "$naam" -4 address flush dev eth0
+    shift
+    set -- dhclient -pf "/run/dhclient-$naam.pid" -lf "/var/lib/dhcp/dhclient-$naam.leases" "$@"
+fi
 exec ip netns exec "$naam" "$@"
 EOF
     done
     systemctl daemon-reload
+}
+
+# Zet laptop en printer uit: geen dhcp-client meer en geen adres.
+toestellen_uit() {
+    local naam
+    for naam in laptop printer; do
+        stil pkill -F "/run/dhclient-$naam.pid"
+        rm -f "/run/dhclient-$naam.pid" "/var/lib/dhcp/dhclient-$naam.leases"
+        stil ip -n "$naam" -4 address flush dev eth0
+        : > "/etc/netns/$naam/resolv.conf"
+    done
+}
+
+# Zet laptop en printer aan: ze vragen een adres, tenzij ze er al een hebben.
+toestellen_aan() {
+    local naam
+    for naam in laptop printer; do
+        ip -n "$naam" -4 address show dev eth0 2>/dev/null | grep -q inet ||
+            stil "/usr/local/bin/$naam" dhclient -1 eth0 &
+    done
+    wait
 }
 
 basis_toestand() {
