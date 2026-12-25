@@ -36,6 +36,7 @@ Klacht vergeten? Typ `start` opnieuw.
 | Naam | Gaat over |
 |---|---|
 | `dns` | bind9 |
+| `samba` | gedeelde map op de server |
 
 Van elk onderwerp zijn er 4 fouten. Ze staan met oplossing in [fouten.md](fouten.md). Kijk daar pas na het oefenen.
 
@@ -52,6 +53,11 @@ Alles draait op een virtueel netwerk in de VM. Je echte netwerkkaart blijft onge
 **dns**: domein `oefen.test`
 - `ns1`, `www` en `bestanden` wijzen naar de server
 - `printer` is 192.168.77.50, `router` is 192.168.77.254
+
+**samba**: gedeelde map `verkoop` in `/srv/samba/verkoop`
+- eigenaar `root`, groep `verkoop`, rechten 2770: de groep mag alles, anderen niets
+- Samba-gebruikers: `noor` en `wannes`, wachtwoord `oefen` (enkel voor deze map)
+- testen: `smbclient //localhost/verkoop -U noor`
 
 ## Goed om te weten
 

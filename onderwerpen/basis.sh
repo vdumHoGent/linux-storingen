@@ -44,10 +44,10 @@ basis_gebruikers() {
     done
     for naam in "${GEBRUIKERS[@]}"; do
         stil id "$naam" || useradd -m -s /bin/bash -c storingstrainer "$naam"
-        usermod -s /bin/bash -e "" "$naam"
+        stil usermod -s /bin/bash -e "" "$naam"
     done
-    usermod -G verkoop noor
-    usermod -G verkoop wannes
+    stil usermod -G verkoop noor
+    stil usermod -G verkoop wannes
 }
 
 basis_installeer() {

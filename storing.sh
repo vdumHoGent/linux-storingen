@@ -45,7 +45,15 @@ herstart() {
     done
 }
 
-draait() { stil systemctl is-active "$1" && stil systemctl is-enabled "$1"; }
+# Draait een dienst, en start hij ook na een herstart van de VM?
+# Is hij nog aan het opstarten, dan wachten we hoogstens 10 seconden.
+draait() {
+    for _ in {1..20}; do
+        [[ $(systemctl is-active "$1") == activating ]] || break
+        sleep 0.5
+    done
+    stil systemctl is-active "$1" && stil systemctl is-enabled "$1"
+}
 
 # ---------- back-up ----------
 
