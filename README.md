@@ -91,6 +91,7 @@ sudo laptop ping www.oefen.test
 
 **cron**: elke minuut start cron het script `/home/noor/bin/backup.sh`
 - de taak staat in de crontab van Noor: bekijken met `sudo crontab -u noor -l`, wijzigen met `sudo crontab -u noor -e`
+- vraagt `crontab -e` welke editor je wilt? Kies `1` (nano)
 - de back-up van `/srv/documenten` komt in `/srv/backup`, met een logboek `backup.log`
 - is het opgelost, dan komt er elke minuut een regel bij in `backup.log`
 
@@ -107,7 +108,7 @@ sudo laptop ping www.oefen.test
 
 ## Goed om te weten
 
-- Herstart de VM niet terwijl er een storing van `netwerk` loopt. Met een fout in netplan start je echte netwerkkaart ook niet op. Toch gebeurd? Typ in het venster van de VM: `sudo ./storing.sh herstel`
+- Herstart de VM niet terwijl er een storing van `netwerk` loopt. Met een fout in netplan start je echte netwerkkaart ook niet op. Toch gebeurd? Typ in het venster van de VM `sudo ./storing.sh herstel` en daarna `sudo netplan apply`.
 - Logs van bind9 vind je met `sudo journalctl -u named`. Met `-u bind9` krijg je niets.
 - De melding *AH00558* van Apache (geen ServerName) is geen fout.
 - Met `nofail` in fstab geeft `mount -a` geen fout als een schijf niet gevonden wordt. Laat fstab dan nakijken met `sudo findmnt --verify`.
